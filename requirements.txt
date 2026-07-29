@@ -1,0 +1,8 @@
+databento
+pandas
+pyarrow
+python-dotenv
+
+aiohttp
+boto3
+python-telegram-bot
