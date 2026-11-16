@@ -63,3 +63,21 @@ ln -s /home/ubuntu/repos/databento/data/databento/raw/gdrive_databento/ng_statis
 ```
 
 Архивы погодных прогнозов ENS/GFS будут опубликованы отдельно; погодных данных в этом релизе нет.
+
+## Дополнение к релизу MOEX
+
+Скачайте дополнительные материалы командой
+`./data/databento/fetch_data.sh data-2026-11-16-moex`. Кэш исследований хранится в
+релизном архиве с сохранением относительных путей; распаковка в корень исследований:
+
+```bash
+tar -xf /home/ubuntu/repos/databento/data/databento/raw/research_cache/research_cache.tar -C /home/ubuntu/research
+```
+
+В Git добавлены `eia_wb/*.html`, `eia_schedule.html`, три таблицы Excel в
+`weather/` (`NG_STOR_WKLY.xls`, `NG_VCS.xls`, `NG_VRS.xls`), изображения
+`stage2_validation.png` и `winter_eia_short.png`, 12 журналов исследований
+(без `live_fw/` и `live_check/`) и `JOURNAL.md`. Журнал подготовлен из `NOTES.md`:
+строки с деталями доступа и инфраструктуры удалены. Манифест релиза хранится в Git
+как `data/databento/SHA256SUMS_moex.txt`; сами кэши и остальные данные доступны
+только как assets релиза.

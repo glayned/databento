@@ -62,3 +62,42 @@
 
 Контрольные суммы всех файлов релиза — `SHA256SUMS.txt` (проверка из каталога
 `raw`: `cd data/databento/raw && sha256sum -c SHA256SUMS.txt`).
+
+## Релиз data-2026-11-16-moex
+
+Дополнительные данные MOEX AlgoPack, опционы, архивы и пользовательские
+материалы. Загрузка из корня репозитория:
+
+```bash
+./data/databento/fetch_data.sh data-2026-11-16-moex
+```
+
+Файлы появятся под `data/databento/raw/`; `SHA256SUMS.txt` проверяется скриптом.
+В таблице для CSV указаны строки без заголовка и диапазон по `tradedate`.
+
+| Файл релиза | Источник | Период / строки | Использование |
+|---|---|---:|---|
+| `futoi_NG.csv` | `/home/ubuntu/data/algopack/` | 2020-02-03—2026-11-13; 595 659 | FUTOI: кандидаты на события открытого интереса. |
+| `futoi_test.csv` | `/home/ubuntu/data/algopack/` | 2026-11-12—2026-11-13; 806 | Тестовый срез для проверки загрузки FUTOI. |
+| `obstats_NG.csv` | `/home/ubuntu/data/algopack/` | 2023-01-03—2026-11-13; 173 497 | Данные стакана MOEX для проверки спреда. |
+| `tradestats_NG.csv` | `/home/ubuntu/data/algopack/` | 2020-02-05—2026-11-13; 280 457 | Проверки бота и shadow-режима. |
+| `front_NG.csv` | `/home/ubuntu/data/algopack/` | 2023-01-03—2026-11-13; 984 | Ряд фронт-контракта для сопоставления роллов. |
+| `front_NG_full.csv` | `/home/ubuntu/data/algopack/` | 2020-02-03—2026-11-13; 1 718 | Полный ряд фронт-контракта. |
+| `futoi.log` | `/home/ubuntu/data/algopack/` | — | Журнал выгрузки FUTOI. |
+| `obstats.log` | `/home/ubuntu/data/algopack/` | — | Журнал выгрузки стакана. |
+| `tradestats.log` | `/home/ubuntu/data/algopack/` | — | Журнал выгрузки статистики сделок. |
+| `front.log` | `/home/ubuntu/data/algopack/` | — | Журнал выгрузки ряда фронт-контракта. |
+| `front_full.log` | `/home/ubuntu/data/algopack/` | — | Журнал полной выгрузки фронт-контракта. |
+| `options_history.db` | `/home/ubuntu/data/barchart/` | База истории опционов | `REPORT_OPTIONS.md` и анализ dGEX. |
+| `live_fw_backfill.tar.gz` | `/home/ubuntu/research/live_fw/`, без `*.lock` | 359 файлов | Сверка и reconciliation shadow-модуля. |
+| `research_cache.tar` | `/home/ubuntu/research/`, пути сохранены | 49 файлов `.pkl` / `.parquet` / `.npz` | Промежуточные таблицы, пересчитываемые скриптами; включает `weather/revisions.pkl`. |
+| `user_MOEX_ISS.zip` | Оригинал `MOEX_ISS.zip` из вложений пользователя | — | Пользовательские материалы по MOEX ISS. |
+| `user_MOEX_algopack.zip` | Оригинал `MOEX_алгопак.zip` из вложений пользователя | — | Пользовательские материалы AlgoPack. |
+| `user_NG_Board.zip` | Оригинал `NG_Board.zip` из вложений пользователя | — | Пользовательские материалы по NG Board. |
+| `user_algobots.zip` | Оригинал `Алгоботы.zip` из вложений пользователя | — | Пользовательские материалы по алгоботам. |
+| `user_TS_noapi.zip` | Архив `TS.zip` из вложений пользователя | — | Торговые стратегии; файл с API-данными для бота исключён. |
+| `user_texts.zip` | Пять текстовых вложений пользователя | — | Исходные заметки и инструкции пользователя. |
+| `SHA256SUMS.txt` | Манифест релиза | 20 файлов | Контрольные суммы; пути имеют вид `префикс/имя`. |
+
+`moex_ca_bundle.pem` в релиз не включён. Репозиторий и пользовательские материалы
+должны оставаться приватными.
