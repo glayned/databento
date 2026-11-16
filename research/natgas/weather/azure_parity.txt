@@ -1,0 +1,46 @@
+Azure ECMWF mirror parity check
+Generated: 2026-11-16
+Target grid: 26 x 59 = 1534 points
+Decoder: /home/ubuntu/research/weather/download_archives.py (decode_grib_range)
+
+Direct member-level AWS vs Azure Range comparisons
+Run / step                     Member  AWS  Azure  max |delta| (K)  Range MD5 equal
+2023-01-18 00z / +24h           cf      503  206    unavailable      unavailable
+2023-01-18 00z / +24h           pf/1    503  206    unavailable      unavailable
+2023-01-18 00z / +48h           cf      503  206    unavailable      unavailable
+2023-01-18 00z / +48h           pf/1    503  206    unavailable      unavailable
+2025-01-18 00z / +24h           cf      206  206    0                yes
+2025-01-18 00z / +24h           pf/1    206  206    0                yes
+2025-01-18 00z / +48h           cf      206  206    0                yes
+2025-01-18 00z / +48h           pf/1    206  206    0                yes
+
+The member values above were decoded on the target grid from each source's
+corresponding byte range. AWS and Azure Range payload MD5s matched exactly.
+
+2023-01-18 00z / +24h aggregate fallback check
+Azure ef.index contained 51 2t members (50 pf + 1 cf). All 51 Azure members
+were fetched in 31 contiguous Range requests and decoded. Compared with the
+saved AWS-derived ENS archive
+/home/ubuntu/data/weather/ens/2023011800.npz (nmem[+24h] = 51):
+  max |delta| of ensemble mean over 1534 points: 0.0 K
+  max |delta| of ensemble std over 1534 points:  0.0 K
+
+Limitation: direct AWS Range requests for the four requested 2023-01-18
+00z +24h/+48h control and pf/1 members returned HTTP 503 on both attempts.
+Therefore member-level deltas and Range MD5 equality for those 2023 samples
+could not be established. The aggregate 2023 comparison above is against the
+existing AWS-derived NPZ, not a fresh AWS member Range response.
+
+Azure availability spot checks
+- 2023-01 (0p4-beta), 2025-01 (ifs/0p25), 2026-01 (ifs/0p25): ef.index
+  had 51 2t members and Azure ef byte ranges returned HTTP 206 and decoded.
+- 2026-11-15 (ifs/0p25): ef.index and ef.grib2 are present and an Azure
+  2t Range decoded, but the +24h ef.index contained 50 pf and no cf member.
+  The strict downloader must treat that step as incomplete/retryable, not
+  as a complete 51-member step or as an absent-index 404.
+
+Per-run Azure provenance is not currently stored in ENS NPZs or
+ens_lastmod.csv. The running downloader only logs cumulative
+azure_fallbacks. Updating the CSV schema in place is unsafe while the
+downloader is actively writing it; the running process cannot hot-reload
+code, so no live schema change was made.

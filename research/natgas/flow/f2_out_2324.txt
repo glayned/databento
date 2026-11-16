@@ -1,0 +1,15 @@
+ТЕХ1 минут 520841 объём совпал точно 0.9976 в пределах 1% 0.9986
+ТЕХ2 corr(δ минуты, доходность минуты) 0.2723
+ТЕХ3 доля объёма side=N 0.0777
+клаудов в выборке 6365 с дельтой 6365
+Q1a поток H15 {'n': 6348, 'days': 419, 'gross': np.float64(0.42), 'net': np.float64(-7.67), 't': np.float64(-9.03), 'h2025': np.float64(-7.16), 'h2026': np.float64(-8.1), 'net4': np.float64(-15.76), 'trim5': np.float64(-15.41), 'hit': np.float64(0.427)} не прошло [np.True_, np.False_, np.False_, np.False_]
+Q1a поток H60 {'n': 6338, 'days': 419, 'gross': np.float64(-0.2), 'net': np.float64(-8.29), 't': np.float64(-5.24), 'h2025': np.float64(-7.27), 'h2026': np.float64(-9.15), 'net4': np.float64(-16.38), 'trim5': np.float64(-21.67), 'hit': np.float64(0.453)} не прошло [np.True_, np.False_, np.False_, np.False_]
+Q1b поглощение H15 {'n': 1300, 'days': 401, 'gross': np.float64(0.82), 'net': np.float64(-7.33), 't': np.float64(-4.37), 'h2025': np.float64(-7.02), 'h2026': np.float64(-7.61), 'net4': np.float64(-15.48), 'trim5': np.float64(-15.53), 'hit': np.float64(0.422)} не прошло [np.True_, np.False_, np.False_, np.False_]
+Q1b поглощение H60 {'n': 1296, 'days': 399, 'gross': np.float64(1.19), 'net': np.float64(-6.96), 't': np.float64(-2.08), 'h2025': np.float64(-8.08), 'h2026': np.float64(-5.98), 'net4': np.float64(-15.11), 'trim5': np.float64(-19.71), 'hit': np.float64(0.468)} не прошло [np.False_, np.False_, np.False_, np.False_]
+Q2 дней 83
+Q2 r60 {'n': 83, 'days': 83, 'gross': np.float64(-9.37), 'net': np.float64(-17.52), 't': np.float64(-0.89), 'h2025': np.float64(-36.89), 'h2026': np.float64(2.33), 'net4': np.float64(-25.67), 'trim5': np.float64(-39.46), 'hit': np.float64(0.494)} не прошло [np.False_, np.False_, np.False_, np.False_]
+Q2 r1428 {'n': 83, 'days': 83, 'gross': np.float64(6.86), 'net': np.float64(-1.29), 't': np.float64(-0.05), 'h2025': np.float64(-12.19), 'h2026': np.float64(9.87), 'net4': np.float64(-9.44), 'trim5': np.float64(-33.33), 'hit': np.float64(0.506)} не прошло [np.False_, np.False_, np.False_, np.False_]
+Q3 дней 168 δ<0: 98 δ≥0: 70 net шорт все 55.55
+Q3 net δ<0 58.3 δ≥0 51.7 разница 6.6 t Уэлча 0.16
+Q3 по годам (год, разница, хорошая группа, все): [(2023, np.float64(-12.43), np.float64(66.0), np.float64(70.91)), (2024, np.float64(23.14), np.float64(49.6), np.float64(39.44))]
+Q3 не прошло [np.False_, False, False]
