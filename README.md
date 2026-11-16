@@ -15,6 +15,7 @@ Henry Hub. Материалы разделены на два трека: пре�
 - [`data/databento/`](data/databento/README.md) описывает каталоги и контрольные суммы.
   Релиз `data-2026-11-16`: `./data/databento/fetch_data.sh`.
   Релиз `data-2026-11-16-moex`: `./data/databento/fetch_data.sh data-2026-11-16-moex`.
+  Релиз `data-2026-11-16-ngm`: `./data/databento/fetch_data.sh data-2026-11-16-ngm`.
 - [`research/natgas/`](research/natgas/README.md) — текущие отчёты, предрегистрации,
   скрипты и инструкции; начинайте с `FINDINGS.md`, затем читайте `HANDOFF.md`.
 - [`research/`](research/README.md) и `orb_bot.py` — более ранняя линия ORB:

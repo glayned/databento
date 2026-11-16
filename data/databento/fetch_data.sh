@@ -23,7 +23,7 @@ download_patterns=()
 while read -r checksum relpath; do
   [[ -n "${checksum:-}" && -n "${relpath:-}" ]] || continue
   case "$relpath" in
-    databento/*|gdrive_databento/*|moex_algopack/*|options/*|bot_backfill/*|user_materials/*|research_cache/*) ;;
+    databento/*|gdrive_databento/*|moex_algopack/*|options/*|bot_backfill/*|user_materials/*|research_cache/*|moex_iss/*) ;;
     *)
       printf 'Недопустимый путь в SHA256SUMS.txt: %s\n' "$relpath" >&2
       exit 1
@@ -46,7 +46,7 @@ fi
 while read -r checksum relpath; do
   [[ -n "${checksum:-}" && -n "${relpath:-}" ]] || continue
   case "$relpath" in
-    databento/*|gdrive_databento/*|moex_algopack/*|options/*|bot_backfill/*|user_materials/*|research_cache/*) ;;
+    databento/*|gdrive_databento/*|moex_algopack/*|options/*|bot_backfill/*|user_materials/*|research_cache/*|moex_iss/*) ;;
     *)
       printf 'Недопустимый путь в SHA256SUMS.txt: %s\n' "$relpath" >&2
       exit 1
