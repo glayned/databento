@@ -11,12 +11,36 @@ if ! command -v gh >/dev/null 2>&1; then
 fi
 
 mkdir -p "$RAW_DIR"
-gh release download "$TAG" --repo glayned/databento --dir "$RAW_DIR" --skip-existing
+gh release download "$TAG" --repo glayned/databento --dir "$RAW_DIR" --pattern SHA256SUMS.txt --clobber
 
 CHECKSUMS="$RAW_DIR/SHA256SUMS.txt"
 if [[ ! -f "$CHECKSUMS" ]]; then
   printf 'В релизе %s отсутствует SHA256SUMS.txt.\n' "$TAG" >&2
   exit 1
+fi
+
+download_patterns=()
+while read -r checksum relpath; do
+  [[ -n "${checksum:-}" && -n "${relpath:-}" ]] || continue
+  case "$relpath" in
+    databento/*|gdrive_databento/*) ;;
+    *)
+      printf 'Недопустимый путь в SHA256SUMS.txt: %s\n' "$relpath" >&2
+      exit 1
+      ;;
+  esac
+  if [[ "$relpath" == *".."* ]]; then
+    printf 'Недопустимый путь в SHA256SUMS.txt: %s\n' "$relpath" >&2
+    exit 1
+  fi
+  basename="${relpath##*/}"
+  if [[ ! -f "$RAW_DIR/$relpath" && ! -f "$RAW_DIR/$basename" ]]; then
+    download_patterns+=(--pattern "$basename")
+  fi
+done < "$CHECKSUMS"
+
+if ((${#download_patterns[@]})); then
+  gh release download "$TAG" --repo glayned/databento --dir "$RAW_DIR" --skip-existing "${download_patterns[@]}"
 fi
 
 while read -r checksum relpath; do
