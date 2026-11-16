@@ -22,7 +22,7 @@
 - `NG.c.0..c.3` — continuous по календарю (ближайший, второй, ...).
 - `instrument_id` — конкретный контракт; смена значения = ролл. В бэктестах вход и выход только на одном `instrument_id`.
 
-## databento/ — выгружено в этой сессии (`scripts/db_fetch.py`, `db_trades*.py`)
+## databento/ — выгружено скриптами `research/natgas/db_fetch.py`, `db_trades*.py`
 
 | Файл | Схема | Символ | Период (UTC) | Строк |
 |---|---|---|---|---|
