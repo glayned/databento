@@ -65,7 +65,7 @@ def ret(t0, t1):   # open первой минуты >= t0 -> open >= t1, тот 
 def utc(D, hhmm): return int((D + pd.Timedelta(hours=hhmm // 100, minutes=hhmm % 100)).timestamp())
 def etx(D, hm_): return int((pd.Timestamp(D.date()).tz_localize(NY) + pd.Timedelta(minutes=hm_)).timestamp())
 def etday(t): return pd.Timestamp(t, unit="s", tz="UTC").tz_convert(NY).normalize().tz_localize(None)
-R["D"] = R.run.dt.normalize().dt.tz_localize("UTC")
+R["D"] = R.run.dt.normalize()
 # W0
 w0 = []
 for k, (a, z) in (("ens00", (635, 745)), ("ens12", (1835, 1945))):
