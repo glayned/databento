@@ -1,6 +1,20 @@
 # Исследования NG (NYMEX Henry Hub)
 
-Сначала прочитайте [сводку выводов исследования](FINDINGS.md).
+Сначала прочитайте [сводку выводов исследования](FINDINGS.md), затем
+[передачу контекста и следующие шаги](HANDOFF.md).
+
+## Установка зависимостей
+
+```bash
+python3 -m venv .venv
+source .venv/bin/activate
+python -m pip install -r research/natgas/requirements.txt
+```
+
+Для `eccodes` также нужна системная библиотека `libeccodes`.
+Скрипты в `model/` добавляют `paper_bot` в `sys.path` по абсолютному пути;
+разместите `natgas_bot` по ожидаемому скриптами пути (`$HOME/repos/natgas_bot`)
+или измените путь в `sys.path.insert`.
 
 ## Документы
 
@@ -38,28 +52,28 @@
 
 Скрипты сохраняют исходные абсолютные пути. После загрузки каталог релиза сопоставляется так:
 
-- `/home/ubuntu/data/databento2/` ← `data/databento/raw/databento/`
-- `/home/ubuntu/data/gdrive/Databento/` ← `data/databento/raw/gdrive_databento/`
+- `$HOME/data/databento2/` ← `data/databento/raw/databento/`
+- `$HOME/data/gdrive/Databento/` ← `data/databento/raw/gdrive_databento/`
 
-Для окружения с репозиторием в `/home/ubuntu/repos/databento` и пустыми целевыми путями:
+Для окружения с репозиторием в `$HOME/repos/databento` и пустыми целевыми путями:
 
 ```bash
 ./data/databento/fetch_data.sh
-mkdir -p /home/ubuntu/data /home/ubuntu/data/gdrive
-ln -s /home/ubuntu/repos/databento/data/databento/raw/databento /home/ubuntu/data/databento2
-ln -s /home/ubuntu/repos/databento/data/databento/raw/gdrive_databento /home/ubuntu/data/gdrive/Databento
+mkdir -p "$HOME/data" "$HOME/data/gdrive"
+ln -s "$HOME/repos/databento/data/databento/raw/databento" "$HOME/data/databento2"
+ln -s "$HOME/repos/databento/data/databento/raw/gdrive_databento" "$HOME/data/gdrive/Databento"
 ```
 
 `base.py` также ожидает `ng_1m_2018_2026_full.parquet` и
-`ng_statistics_2018_2026.parquet` по путям `/home/ubuntu/attachments/9fde976b-c5f2-4be0-b058-68dacd48bfa9/`
-и `/home/ubuntu/attachments/c96e4c06-b17d-43d5-8a15-123146290269/`. Это те же Google Drive файлы
+`ng_statistics_2018_2026.parquet` в соответствующих каталогах под
+`$HOME/attachments/`. Это те же Google Drive файлы
 из `raw/gdrive_databento/`; при необходимости создайте ссылки:
 
 ```bash
-mkdir -p /home/ubuntu/attachments/9fde976b-c5f2-4be0-b058-68dacd48bfa9
-mkdir -p /home/ubuntu/attachments/c96e4c06-b17d-43d5-8a15-123146290269
-ln -s /home/ubuntu/repos/databento/data/databento/raw/gdrive_databento/ng_1m_2018_2026_full.parquet /home/ubuntu/attachments/9fde976b-c5f2-4be0-b058-68dacd48bfa9/ng_1m_2018_2026_full.parquet
-ln -s /home/ubuntu/repos/databento/data/databento/raw/gdrive_databento/ng_statistics_2018_2026.parquet /home/ubuntu/attachments/c96e4c06-b17d-43d5-8a15-123146290269/ng_statistics_2018_2026.parquet
+mkdir -p "$HOME/attachments/9fde976b-c5f2-4be0-b058-68dacd48bfa9"
+mkdir -p "$HOME/attachments/c96e4c06-b17d-43d5-8a15-123146290269"
+ln -s "$HOME/repos/databento/data/databento/raw/gdrive_databento/ng_1m_2018_2026_full.parquet" "$HOME/attachments/9fde976b-c5f2-4be0-b058-68dacd48bfa9/ng_1m_2018_2026_full.parquet"
+ln -s "$HOME/repos/databento/data/databento/raw/gdrive_databento/ng_statistics_2018_2026.parquet" "$HOME/attachments/c96e4c06-b17d-43d5-8a15-123146290269/ng_statistics_2018_2026.parquet"
 ```
 
 Архивы погодных прогнозов ENS/GFS будут опубликованы отдельно; погодных данных в этом релизе нет.
@@ -71,7 +85,7 @@ ln -s /home/ubuntu/repos/databento/data/databento/raw/gdrive_databento/ng_statis
 релизном архиве с сохранением относительных путей; распаковка в корень исследований:
 
 ```bash
-tar -xf /home/ubuntu/repos/databento/data/databento/raw/research_cache/research_cache.tar -C /home/ubuntu/research
+tar -xf "$HOME/repos/databento/data/databento/raw/research_cache/research_cache.tar" -C "$HOME/research"
 ```
 
 В Git добавлены `eia_wb/*.html`, `eia_schedule.html`, три таблицы Excel в
