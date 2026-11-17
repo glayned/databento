@@ -16,6 +16,8 @@ Henry Hub. Материалы разделены на два трека: пре�
   Релиз `data-2026-11-16`: `./data/databento/fetch_data.sh`.
   Релиз `data-2026-11-16-moex`: `./data/databento/fetch_data.sh data-2026-11-16-moex`.
   Релиз `data-2026-11-16-ngm`: `./data/databento/fetch_data.sh data-2026-11-16-ngm`.
+  Релизы `data-2026-11-17-weather` (погода ENS/GFS) и `data-2026-11-17-state` (снимок VPS):
+  `gh release download <TAG> -R glayned/databento`, состав — в описании релиза и в `research/natgas/HANDOFF.md`.
 - [`research/natgas/`](research/natgas/README.md) — текущие отчёты, предрегистрации,
   скрипты и инструкции; начинайте с `FINDINGS.md`, затем читайте `HANDOFF.md`.
 - [`research/`](research/README.md) и `orb_bot.py` — более ранняя линия ORB:
