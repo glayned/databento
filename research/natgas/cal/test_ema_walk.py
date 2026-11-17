@@ -28,8 +28,9 @@ class CalendarEmaTest(unittest.TestCase):
             "2026-01-07 09:00", "2026-01-07 14:28", "2026-01-08 09:00",
         ], tz="America/New_York")
         prices = pd.DataFrame({"contract": ["A", "B", "B"], "open": [3.0, 2.99, 2.98]}, index=index)
-        trace = window_fills(prices)
-        self.assertEqual(list(trace.status), ["roll", "no_exit"])
+        days = pd.date_range("2026-01-07", "2026-01-14")
+        trace = window_fills(prices, days)
+        self.assertEqual(list(trace.status), ["roll", "no_exit", "no_pair"])
         self.assertTrue(trace.gross_ticks.isna().all())
 
     def test_a_quarter_outcome_cannot_change_its_selections(self):

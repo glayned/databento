@@ -40,7 +40,7 @@ def feature_table(prices):
     return bars[["contract", "ema_score"]]
 
 
-def window_fills(prices):
+def window_fills(prices, days):
     local = prices.index.tz_convert(NY)
     minutes = local.hour * 60 + local.minute
     keep = ((minutes >= 540) & (minutes < 550)) | ((minutes >= 868) & (minutes < 878))
@@ -50,11 +50,12 @@ def window_fills(prices):
     selected["day"] = local[keep].tz_localize(None).normalize()
     entry = selected.loc[minutes[keep] < 550].groupby("day").first()
     exit_ = selected.loc[minutes[keep] >= 868].groupby("day").first()
-    pairs = entry.join(exit_, how="outer", lsuffix="_in", rsuffix="_out")
-    pairs = pairs.loc[[calendar_day(day) for day in pairs.index]].copy()
+    calendar = pd.DatetimeIndex([day for day in days if calendar_day(day)], name="day")
+    pairs = entry.join(exit_, how="outer", lsuffix="_in", rsuffix="_out").reindex(calendar)
     pairs["status"] = np.select(
-        [pairs.open_in.isna(), pairs.open_out.isna(), pairs.contract_in.ne(pairs.contract_out)],
-        ["no_entry", "no_exit", "roll"], default="closed",
+        [pairs.open_in.isna() & pairs.open_out.isna(), pairs.open_in.isna(),
+         pairs.open_out.isna(), pairs.contract_in.ne(pairs.contract_out)],
+        ["no_pair", "no_entry", "no_exit", "roll"], default="closed",
     )
     pairs["gross_ticks"] = ((pairs.open_in - pairs.open_out) / 0.001).round(8).where(pairs.status.eq("closed"))
     return pairs
@@ -66,7 +67,9 @@ def read_nymex(path):
     if prices.index.has_duplicates:
         raise ValueError("NYMEX must have one front instrument per timestamp")
     prices = prices.loc[:pd.Timestamp(LAST_DAY, tz=NY) + pd.DateOffset(days=1) - pd.Timedelta(minutes=1)]
-    pairs = window_fills(prices.rename(columns={"instrument_id": "contract"}))
+    first_day = prices.index.min().tz_convert(NY).date()
+    days = pd.date_range(first_day, LAST_DAY)
+    pairs = window_fills(prices.rename(columns={"instrument_id": "contract"}), days)
     bars = feature_table(prices)
     decision = (pairs.index + pd.Timedelta(hours=9)).tz_localize(NY)
     result = bars.reindex(decision)
@@ -113,7 +116,7 @@ def select(nymex, models):
     return stage
 
 
-def read_moex(path):
+def read_moex(path, days):
     prices = pd.read_parquet(path, columns=["begin", "open", "volume", "secid"])
     prices.index = pd.to_datetime(prices.pop("begin")).dt.tz_localize("Europe/Moscow")
     prices = prices.loc[(prices.volume > 0) & (prices.open > 0)].sort_index()
@@ -122,7 +125,7 @@ def read_moex(path):
     leader = daily.sort_values(["day", "volume", "secid"], ascending=[True, False, True])
     front = leader.drop_duplicates("day").set_index("day").secid.shift()
     selected = prices.loc[prices.secid.eq(prices.day.map(front))]
-    return window_fills(selected.rename(columns={"secid": "contract"}))
+    return window_fills(selected.rename(columns={"secid": "contract"}), days)
 
 
 def paired_interval(diff):
@@ -171,10 +174,8 @@ def main():
     nymex = read_nymex(args.nymex)
     models = quarter_models(nymex)
     trades = select(nymex, models)
-    moex = trades[["base", "ema", "adaptive", "ema_score", "prediction_ticks"]].loc["2026-07-01":].join(
-        read_moex(args.moex), how="left"
-    )
-    moex["status"] = moex.status.fillna("no_pair")
+    moex_rules = trades.loc["2026-07-01":, ["base", "ema", "adaptive", "ema_score", "prediction_ticks"]]
+    moex = moex_rules.join(read_moex(args.moex, moex_rules.index), how="left")
     results = pd.concat([summaries("NYMEX", trades), summaries("MOEX", moex)], ignore_index=True)
     recent = trades.loc["2024":].query("status == 'closed'")
     pnl = recent.gross_ticks - 3
