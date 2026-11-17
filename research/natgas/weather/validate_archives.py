@@ -30,7 +30,7 @@ def read_ens_sample(
         raise RuntimeError(f"No IFS ENS archive prefix listed for {run}")
     if expected_layout not in prefix:
         raise RuntimeError(f"Expected ENS layout {expected_layout!r}, found {prefix!r}")
-    records, index_keys = archive.ens_step_records(
+    records, index_keys, _, _ = archive.ens_step_records(
         prefix,
         run,
         step,
@@ -72,15 +72,14 @@ def read_ens_sample(
 
 
 def grid_metadata(record: dict[str, Any], stats: archive.TransferStats) -> dict[str, Any]:
-    payload_response = archive.http_get(
+    payload = archive.fetch_range_payload(
         record["url"],
-        headers={
-            "Range": f'bytes={record["offset"]}-{record["offset"] + record["length"] - 1}'
-        },
-        allow_range=True,
-        stats=stats,
+        record["offset"],
+        record["length"],
+        stats,
+        fallback_url=record.get("fallback_url"),
     )
-    gid = eccodes.codes_new_from_message(payload_response.content)
+    gid = eccodes.codes_new_from_message(payload)
     try:
         keys = (
             "gridType",

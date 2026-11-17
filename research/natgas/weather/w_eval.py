@@ -1,12 +1,34 @@
 """Предрег. 12: W0–W3 (PREREG_12.md). FEAT_ONLY=1 — только признаки, без цен."""
-import os, glob, numpy as np, pandas as pd
-NY = "America/New_York"; W = "/home/ubuntu/data/weather/"
-pts = pd.read_csv("gw_points.csv"); LI = (pts.glat - 25).to_numpy(); LJ = (pts.glon + 125).to_numpy(); WT = pts.w.to_numpy()
+import os
+from pathlib import Path
+from zipfile import BadZipFile
+
+import numpy as np
+import pandas as pd
+
+NY = "America/New_York"
+W = Path.home() / "data" / "weather"
+STEPS = np.arange(6, 361, 6)
+GRID_SHAPE = (60, 26, 59)
+pts = pd.read_csv(Path(__file__).with_name("gw_points.csv"))
+LI = (pts.glat - 25).to_numpy()
+LJ = (pts.glon + 125).to_numpy()
+WT = pts.w.to_numpy()
 def season(m): return "winter" if m in (11, 12, 1, 2, 3) else ("summer" if m in (6, 7, 8, 9) else None)
 def gwdd(path, key):  # -> Series: день действия UTC -> GWDD (только полные сутки)
-    z = np.load(path); run = pd.to_datetime(os.path.basename(path)[:10], format="%Y%m%d%H").tz_localize("UTC")
-    T = z[key][:, LI, LJ]                                   # [60, 55] K
-    vt = run + pd.to_timedelta(z["steps"].astype(int), unit="h")
+    run = pd.to_datetime(path.stem, format="%Y%m%d%H", utc=True)
+    with np.load(path, allow_pickle=False) as data:
+        grid = data[key]
+        if not np.array_equal(data["steps"], STEPS) or grid.shape != GRID_SHAPE or not np.isfinite(grid).all():
+            raise ValueError("неполная сетка прогноза")
+        if key == "mean":
+            std = data["std"]
+            if (not np.array_equal(data["nmem"], np.full(60, 51))
+                    or std.shape != GRID_SHAPE or not np.isfinite(std).all()
+                    or ("missing_404" in data and data["missing_404"].any())):
+                raise ValueError("неполный состав ENS")
+        T = grid[:, LI, LJ]                                # [60, 55] K
+    vt = run + pd.to_timedelta(STEPS, unit="h")
     day = (vt - pd.Timedelta(hours=1)).normalize()          # 06,12,18 -> d; 00:00(d+1) -> d
     F = (T - 273.15) * 9 / 5 + 32
     df = pd.DataFrame(F); df["day"] = day
@@ -16,37 +38,67 @@ def gwdd(path, key):  # -> Series: день действия UTC -> GWDD (тол
     return run, pd.Series(dd @ WT, index=m.index)
 def load(model, key):
     out = {}
-    for p in sorted(glob.glob(W + model + "/" + "[0-9]" * 10 + ".npz")):
-        try: r, s = gwdd(p, key)
-        except Exception as e: print("пропуск", p, type(e).__name__); continue
-        out[r] = s
+    for p in sorted((W / model).glob("[0-9]" * 10 + ".npz")):
+        try:
+            run, values = gwdd(p, key)
+        except (OSError, ValueError, KeyError, BadZipFile) as exc:
+            print("пропуск", p.name, exc)
+            continue
+        out[run] = values
     return out
+
+def require_ens_coverage(ens, months, boundary, check):
+    # Последний день перед сезоном нужен для первого пересмотра.
+    runs = pd.date_range("2023-01-18", "2026-11-15 12:00", freq="12h", tz="UTC")
+    expected = runs[runs.month.isin(months) | ((runs.month == boundary[0]) & (runs.day == boundary[1]))]
+    missing = expected.difference(ens.keys())
+    if len(missing):
+        examples = ", ".join(run.strftime("%Y%m%d%H") for run in missing[:5])
+        raise SystemExit(
+            f"{check}: полных прогонов ENS {len(expected) - len(missing)}/{len(expected)}. "
+            f"Первые недостающие (UTC): {examples}"
+        )
+
 def rev(new, old, D, last=14):
     days = pd.date_range(D + pd.Timedelta(days=1), D + pd.Timedelta(days=last))
     c = [d for d in days if d in new.index and d in old.index]
     return (new[c].sum() - old[c].sum()) if c else np.nan, len(c)
-ens = load("ens", "mean"); gfs = load("gfs", "t")
-R = []
-for r, s in ens.items():
-    D = r.normalize(); H = r.hour
-    old = ens.get(r - pd.Timedelta(hours=12))
-    if old is not None: x, n = rev(s, old, D); R.append(("ens00" if H == 0 else "ens12", r, x, n))
-    if H == 0 and (o24 := ens.get(r - pd.Timedelta(hours=24))) is not None: x, n = rev(s, o24, D); R.append(("ens24", r, x, n))
-for r, s in gfs.items():
-    if r.hour == 12 and (o := gfs.get(r - pd.Timedelta(hours=6))) is not None: x, n = rev(s, o, r.normalize()); R.append(("gfs12", r, x, n))
-R = pd.DataFrame(R, columns=["kind", "run", "dR", "ndays"]).dropna().sort_values("run")
-R["season"] = R.run.dt.month.map(season)
-def thr(g):   # 67-й перцентиль |dR| строго прошлых прогонов того же вида, минимум 60
-    a = g.dR.abs().to_numpy(); q = np.full(len(a), np.nan)
+def revisions(ens, gfs):
+    rows = []
+    for r, s in ens.items():
+        D = r.normalize(); H = r.hour
+        old = ens.get(r - pd.Timedelta(hours=12))
+        if old is not None: x, n = rev(s, old, D); rows.append(("ens00" if H == 0 else "ens12", r, x, n))
+        if H == 0 and (o24 := ens.get(r - pd.Timedelta(hours=24))) is not None: x, n = rev(s, o24, D); rows.append(("ens24", r, x, n))
+    for r, s in gfs.items():
+        if r.hour == 12 and (o := gfs.get(r - pd.Timedelta(hours=6))) is not None: x, n = rev(s, o, r.normalize()); rows.append(("gfs12", r, x, n))
+    R = pd.DataFrame(rows, columns=["kind", "run", "dR", "ndays"]).dropna().sort_values("run")
+    R["run"] = pd.to_datetime(R.run, utc=True)
+    R["season"] = R.run.dt.month.map(season)
+    R["D"] = R.run.dt.normalize()
+    return R
+
+def thr(dR):   # 67-й перцентиль |dR| строго прошлых прогонов того же вида, минимум 60
+    a = dR.abs().to_numpy(); q = np.full(len(a), np.nan)
     for i in range(60, len(a)): q[i] = np.percentile(a[:i], 67)
-    return pd.Series(q, index=g.index)
-R["thr"] = R.groupby("kind", group_keys=False).apply(thr)
-R["big"] = R.dR.abs() >= R.thr
-R.to_pickle("revisions.pkl")
-print(R.groupby(["kind", "season"]).agg(n=("dR", "size"), nd=("ndays", "median"), sd=("dR", "std"), big=("big", "sum")))
-if os.getenv("FEAT_ONLY"): raise SystemExit
+    return q
+
+def trade_features(ens):
+    R = revisions(ens, load("gfs", "t"))
+    R["thr"] = R.groupby("kind").dR.transform(thr)
+    R["big"] = R.dR.abs() >= R.thr
+    R.to_pickle("revisions.pkl")
+    print(R.groupby(["kind", "season"]).agg(n=("dR", "size"), nd=("ndays", "median"), sd=("dR", "std"), big=("big", "sum")))
+    return R
+
+ens = load("ens", "mean")
+if os.getenv("FEAT_ONLY"):
+    trade_features(ens)
+    raise SystemExit
+require_ens_coverage(ens, (11, 12, 1, 2, 3), (10, 31), "W0")
+R = revisions(ens, {})
 # ---- цены
-b = pd.read_parquet("/home/ubuntu/data/databento2/v0_all_prep.parquet", columns=["open", "volume", "instrument_id"])
+b = pd.read_parquet(Path.home() / "data/databento2/v0_all_prep.parquet", columns=["open", "volume", "instrument_id"])
 b = b[(b.volume > 0) & (b.index >= "2022-12-01")]
 ts = (b.index.astype("int64") // 10**9).to_numpy(); OP = b.open.to_numpy(); IID = b.instrument_id.to_numpy()
 et = b.index.tz_convert(NY); bd = et.normalize().tz_localize(None); hm = et.hour * 60 + et.minute
@@ -65,7 +117,6 @@ def ret(t0, t1):   # open первой минуты >= t0 -> open >= t1, тот 
 def utc(D, hhmm): return int((D + pd.Timedelta(hours=hhmm // 100, minutes=hhmm % 100)).timestamp())
 def etx(D, hm_): return int((pd.Timestamp(D.date()).tz_localize(NY) + pd.Timedelta(minutes=hm_)).timestamp())
 def etday(t): return pd.Timestamp(t, unit="s", tz="UTC").tz_convert(NY).normalize().tz_localize(None)
-R["D"] = R.run.dt.normalize()
 # W0
 w0 = []
 for k, (a, z) in (("ens00", (635, 745)), ("ens12", (1835, 1945))):
@@ -75,14 +126,23 @@ for k, (a, z) in (("ens00", (635, 745)), ("ens12", (1835, 1945))):
         r, _ = ret(t0, t1)
         if not np.isnan(r): w0.append((x.D, k, x.dR, r))
 w0 = pd.DataFrame(w0, columns=["D", "kind", "dR", "r"])
-X = np.c_[np.ones(len(w0)), w0.dR]; beta = np.linalg.lstsq(X, w0.r, rcond=None)[0]; e = w0.r - X @ beta
+X = np.c_[np.ones(len(w0)), w0.dR]
+if w0.D.nunique() < 2 or np.linalg.matrix_rank(X) < 2:
+    raise SystemExit("W0: недостаточно данных для оценки")
+beta = np.linalg.lstsq(X, w0.r, rcond=None)[0]; e = w0.r - X @ beta
 XtXi = np.linalg.inv(X.T @ X); meat = sum(np.outer(X[g_].T @ e[g_], X[g_].T @ e[g_]) for g_ in w0.groupby("D").indices.values())
 se = np.sqrt(np.diag(XtXi @ meat @ XtXi))
-print(f"W0 зима: n {len(w0)}, наклон {beta[1]:.3f} bp на 1 GWDD, t (кластер по дням) {beta[1] / se[1]:.2f}, corr {w0.dR.corr(w0.r):.3f}")
+t_w0 = beta[1] / se[1] if se[1] > 0 else np.nan
+print(f"W0 зима: n {len(w0)}, наклон {beta[1]:.3f} bp на 1 GWDD, t (кластер по дням) {t_w0:.2f}, corr {w0.dR.corr(w0.r):.3f}")
 for k in ("ens00", "ens12"):
     s = w0[w0.kind == k]; print(f"  {k}: n {len(s)}, corr {s.dR.corr(s.r):.3f}")
-print("  ПРОШЛО" if beta[1] / se[1] >= 3 else "  W0 НЕ ПРОШЛО — СТОП по предрегистрации")
+if not (beta[1] > 0 and np.isfinite(t_w0) and t_w0 >= 3):
+    print("  W0 НЕ ПРОШЛО — СТОП по предрегистрации")
+    raise SystemExit
+print("  ПРОШЛО")
 # W1–W3
+require_ens_coverage(ens, (6, 7, 8, 9), (5, 31), "W1–W3")
+R = trade_features(ens)
 def trades(kind, t_in, t_out, seas):
     o = []
     for _, x in R[(R.kind == kind) & (R.season == seas) & R.big].iterrows():
